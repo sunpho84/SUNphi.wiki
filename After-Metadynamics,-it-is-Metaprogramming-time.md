@@ -174,15 +174,22 @@ execution, via an efficient (?) army of metaprogramming techniques.
 
 ```c++
 // Tensor Kinds
-using SpinColor8Tk=TensKind<Spin,Col,Compl,Array8>;         ///< Spin, Color and Complex indices, and an extra component running on 8 elements
-using SU3LorentzTk=TensKind<RwCol,CnCol,Lorentz,Compl>;     ///< Two Color, Lorentz and Complex indices
+//
+// Spin, Color and Complex indices, and an extra component running on 8 elements
+using SpinColor8Tk=TensKind<Spin,Col,Compl,Array8>;         
+// Two Color, Lorentz and Complex indices
+using SU3LorentzTk=TensKind<RwCol,CnCol,Lorentz,Compl>;
 
-using SpinColorField8=Field<SpinColor8Tk,double>;           ///< A Field on each element of the lattice
+// A Field on each element of the lattice
+using SpinColorField8=Field<SpinColor8Tk,double>;
 
-SpinColorField a,b;       ///< Two fields of the SpinColor8 kind
-SU3LorentzField U;        ///< A gauge configuration
+// Two fields of the SpinColor8 kind
+SpinColorField a,b;       
+// A gauge configuration
+SU3LorentzField U;
 
-a=GammaX*covShift(U,DirX,b); ///< Covariant shift of b upward, using links U in the direction X
+// Covariant shift of b upward, using links U in the direction X
+a=GammaX*covShift(U,DirX,b); 
 ```
 
 What should come out of this?
@@ -207,22 +214,26 @@ Here:
 Now appropriate loops on spin and spacetime indices **of rhs** should be instantiated. The loop on the most external component, here spacetime dispatched is dispatched to a thread-pool:
 
 ```c++
-DispatchToThreadPool([](int isite) // loop on most external component is parallelized
-                     {
-                        for(int id=0;id<4;id++) //
-                            spin(site(diracRemap<GammaXInv>(spaceRemap<-DirX>(a)),isite),id)=
-                               spin(site(DiracCoeffs<GammaX>*lorentz(adj(U),DirX)*b,isite),id);
-                     });
+// Loop on most external component is parallelized
+DispatchToThreadPool([](int isite) 
+  {
+    for(int id=0;id<4;id++)
+       spin(site(diracRemap<GammaXInv>(spaceRemap<-DirX>(a)),isite),id)=
+          spin(site(DiracCoeffs<GammaX>*lorentz(adj(U),DirX)*b,isite),id);
+   });
 ```
 
-At this stage the `spaceRemap` and `diracRemap` functions transform the relative indices, providing as a result of the innermost loop:
+At this stage the `spaceRemap` and `diracRemap` functions transform
+the relative indices, providing as a result of the innermost loop:
 
 ```c++
      int idOut=diracRemap<GammaXInv>(id);
      int isiteOut=spaceRemap<-DirX>(isite);
      
      spin(site(a,isiteOut),idOut)=
-         spin(DiracCoeffs<GammaX>,isite)*site(lorentz(adj(U),DirX),isite)*spin(site(b,isite),id);
+         spin(DiracCoeffs<GammaX>,isite)*
+	 site(lorentz(adj(U),DirX),isite)*
+	 spin(site(b,isite),id);
 ```
 
 TO BE FINISHED, color index instantiated, first term goes out, contraction is recognized, transposition is solved, then loop on real-imaginary part emitted, real part of the complex product appropriately transformed, and reduced to simple product, finally vector intrinsic implaced
@@ -273,10 +284,10 @@ int main()
     // Provided size for dynamic component "Spacetime"
     int vol=16;
     // A pair of tensors
-    MyTens ciccio(vol),ciaccio(vol);
+    MyTens foo(vol),bar(vol);
 
     // Example of a nontrivial expression assignement
-    spin(transpose(ciccio),1)=spin(adj(conj(ciaccio)),2);
+    spin(transpose(foo),1)=spin(adj(conj(bar)),2);
 
     return 0;
 }
@@ -298,8 +309,8 @@ int main()
 - the `adj`-instantiated `transpose` is moved to lhs (this is useful because loops
   are run on free indices of ths, which menas that reading would be sequential)
 - the two nested `transpose` annihilates with each other, leaving out (at
-  compile time) a reference to "ciaccio"
-- the same occurrs to the `conj`, leaving out a reference to ciccio
+  compile time) a reference to "bar"
+- the same occurrs to the `conj`, leaving out a reference to foo
 - all the most external free indices of the expression are fused, and threadized (soon)
 - the innermost component is recognized to be vectorizable (this feature is on his way to arrive)
 
@@ -319,17 +330,17 @@ int main()
 {
   // Allocates
   int nel=9216;
-  double *_ciccio,*_ciaccio;
-  posix_memalign((void**)&_ciccio,64,sizeof(double)*nel);
-  posix_memalign((void**)&_ciaccio,64,sizeof(double)*nel);
+  double *_foo,*_bar;
+  posix_memalign((void**)&_foo,64,sizeof(double)*nel);
+  posix_memalign((void**)&_bar,64,sizeof(double)*nel);
   
   // This is (will) be actually dispatched to a thread pool
 #pragma omp parallel for
   for(int i=0;i<288;i++)
-    AVX512copy(_ciccio[8*(1+4*i)],_ciaccio[8*(2+4*i)]);
+    AVX512copy(_foo[8*(1+4*i)],_bar[8*(2+4*i)]);
   
-  free(_ciccio);
-  free(_ciaccio);
+  free(_foo);
+  free(_bar);
   
   return 0;
 }
