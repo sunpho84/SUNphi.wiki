@@ -170,6 +170,63 @@ execution, via an efficient (?) army of metaprogramming techniques.
   and color index, it would work on a spincolor lattice field, a
   colorspin, a spincolorspin etc.
 
+### The Dream
+
+```c++
+// Tensor Kinds
+using SpinColor8Tk=TensKind<Spin,Col,Compl,Array8>;         ///< Spin, Color and Complex indices, and an extra component running on 8 elements
+using SU3LorentzTk=TensKind<RwCol,CnCol,Lorentz,Compl>;     ///< Two Color, Lorentz and Complex indices
+
+using SpinColorField8=Field<SpinColor8Tk,double>;           ///< A Field on each element of the lattice
+
+SpinColorField a,b;       ///< Two fields of the SpinColor8 kind
+SU3LorentzField U;        ///< A gauge configuration
+
+a=GammaX*covShift(U,DirX,b); ///< Covariant shift of b upward, using links U in the direction X
+```
+
+What should come out of this?
+
+- The spacetime shift in positive direction X should be **moved** to the lhs, putting a shifted view on a
+- The shuffling of spin index should be moved to lhs too
+
+This way, b on rhs is read sequentially, so that the assignment should be remapped into
+
+```c++
+diracRemap<GammaXInv>(spaceRemap<-DirX>(a))=
+   DiracCoeffs<GammaX>*lorentz(adj(U),DirX)*b; 
+```
+
+Here:
+
+- `spaceRemap<-DirX>(a)` gives a remapped view of the field `a`, such that the access to any of its element is modified, shifting downward the component X
+- `diracRemap<GammaXInv>` gives a shuffled view on the spin index of its argument
+- `lorentz` takes a view on the direction DirX of the field
+- `diracCoeffs<GammaX>` is a list of constant coefficients, providing each entry of the X Dirac matrix
+
+Now appropriate loops on spin and spacetime indices **of rhs** should be instantiated. The loop on the most external component, here spacetime dispatched is dispatched to a thread-pool:
+
+```c++
+DispatchToThreadPool([](int isite) // loop on most external component is parallelized
+                     {
+                        for(int id=0;id<4;id++) //
+                            spin(site(diracRemap<GammaXInv>(spaceRemap<-DirX>(a)),isite),id)=
+                               spin(site(DiracCoeffs<GammaX>*lorentz(adj(U),DirX)*b,isite),id);
+                     });
+```
+
+At this stage the `spaceRemap` and `diracRemap` functions transform the relative indices, providing as a result of the innermost loop:
+
+```c++
+     int idOut=diracRemap<GammaXInv>(id);
+     int isiteOut=spaceRemap<-DirX>(isite);
+     
+     spin(site(a,isiteOut),idOut)=
+         spin(DiracCoeffs<GammaX>,isite)*site(lorentz(adj(U),DirX),isite)*spin(site(b,isite),id);
+```
+
+TO BE FINISHED, color index instantiated, first term goes out, contraction is recognized, transposition is solved, then loop on real-imaginary part emitted, real part of the complex product appropriately transformed, and reduced to simple product, finally vector intrinsic implaced
+
 ### Status
 
 Implemented so far: tensor components fusion, reorganization of unary
@@ -186,7 +243,7 @@ A simple example of what can be be done so far:
 ```c++
 #include <SUNphi>
 
-using namespaces SUNphi;
+using namespace SUNphi;
 
 // Defines a custom tensor component:
 //
