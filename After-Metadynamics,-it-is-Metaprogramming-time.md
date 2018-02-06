@@ -282,10 +282,10 @@ using namespace SUNphi;
 
 // Defines a custom tensor component:
 //
-// - myComp is the name of the function that will be used to access to the component
+// - myComp is the function that will be used to access the component
 // - MyComp is the name of the component
-// - CompSize is the name of the constant variable that will hold the size
-// - size (8 here) could be marked as DYNAMIC, so that the size can be specified at runtime
+// - CompSize is the name of the constant variable holding the size
+// - size (8 here) could be marked as DYNAMIC: size specified at runtime
 //
 DEFINE_TENS_COMP(myComp,MyComp,CompSize,8);
 
