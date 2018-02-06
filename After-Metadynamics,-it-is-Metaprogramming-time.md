@@ -256,7 +256,7 @@ Ultimately the expression is translated into a fully unrolled set of loops, with
 #### Non-locality
 Reading is always local, while writing is typically involving some non-local access to the remapped lhs. This is achieved by enforcing the lhs to allow for a buffer beyond the last element. The buffer is allocated by the covShifter, and is never shrunk. After writing to the buffer, communication take place, and the data is written to the non-local destination. The list of needed copies is computed once forever, and combination of non-local operations can be remapped into a single operation, provided that the result is more efficient.
 
-### Components fusion
+#### Components fusion
 
 If additional external components are present, and their index is free in the assignment, the loops can be fused to improve thread parallelization (see below). Similarly, the most internal components can be fused or split to achieve a vectorization of the expression.
 
