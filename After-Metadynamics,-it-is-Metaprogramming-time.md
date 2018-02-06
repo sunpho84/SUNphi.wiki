@@ -194,10 +194,10 @@ a=GammaX*covShift(U,DirX,b);
 
 What should come out of this?
 
-- The spacetime shift in positive direction X should be **moved** to the lhs, putting a shifted view on a
+- The spacetime shift in positive direction X should be **moved** to the lhs, putting a shifted view on `a`
 - The shuffling of spin index should be moved to lhs too
 
-This way, b on rhs is read sequentially, so that the assignment should be remapped into
+This way, b on rhs is read sequentially, so that the assignment should be remapped into:
 
 ```c++
 diracRemap<GammaXInv>(spaceRemap<-DirX>(a))=
