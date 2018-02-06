@@ -102,7 +102,7 @@ execution, via an efficient (?) army of metaprogramming techniques.
 
 - Automatic **vectorization** on the innermost component(s) (via loop
   fusion or splitting, and automatic deduction of the set of vector
-  operation appliable to a given vector size... almost all still in my
+  operation applicable to a given vector size... almost all still in my
   mind, so far).
 
 - [Fully
@@ -236,18 +236,42 @@ the relative indices, providing as a result of the innermost loop:
 	 spin(site(b,isite),id);
 ```
 
-TO BE FINISHED, color index instantiated, first term goes out, contraction is recognized, transposition is solved, then loop on real-imaginary part emitted, real part of the complex product appropriately transformed, and reduced to simple product, finally vector intrinsic implaced
+Now, color index loop is instantiated, and the first term goes out from the expression:
 
-### Status
+```c++
+ for(int ic=0;ic<3;ic++)
+     rwCol(spin(site(a,isiteOut),idOut),ic)=
+         spin(DiracCoeffs<GammaX>,isite)*
+	 rwCol(site(lorentz(adj(U),DirX),isite)*
+ 	       spin(site(b,isite),id),ic);
+```
 
-Implemented so far: tensor components fusion, reorganization of unary
+Sketching the next steps:
+- The expression inside the second rwCol is recognized to be a contraction between cnCol and rwCol, so that a further loop is instantiated. 
+- At this point `adj` transpose the index of rwCol and cnCol
+- The complex product is unrolled
+- As a last effort, vector-wide operations instantiated. 
+Ultimately the expression is translated into a fully unrolled set of loops, with **no temporary** (except for the local matrix-vector product), with gamma matrix taking just the role of spin component shuffler + sign + real/imaginary part shuffler. 
+
+#### Non-locality
+Reading is always local, while writing is typically involving some non-local access to the remapped lhs. This is achieved by enforcing the lhs to allow for a buffer beyond the last element. The buffer is allocated by the covShifter, and is never shrunk. After writing to the buffer, communication take place, and the data is written to the non-local destination. The list of needed copies is computed once forever, and combination of non-local operations can be remapped into a single operation, provided that the result is more efficient.
+
+### Components fusion
+
+If additional external components are present, and their index is free in the assignment, the loops can be fused to improve thread parallelization (see below). Similarly, the most internal components can be fused or split to achieve a vectorization of the expression.
+
+### Status: is that a dream?
+
+The realization of what described so far is no doubt complicated, so I wrote the "proof of concepts" currently available on github, to show that the target is not impossible.
+
+**Implemented so far**: tensor components fusion, reorganization of unary
 expressions such as "conj" and "transpose".
 
-Missing: ...a lot of things, almost everything actually! Most
+**Missing**: ...a lot of things, almost everything actually! Most
 relevantly, MPI, threads, vectors and all useful expressions... But
 all of that is sketched and ready to be forgotten.
 
-### Examples
+### Example of what implemented (more or less)
 
 A simple example of what can be be done so far:
 
