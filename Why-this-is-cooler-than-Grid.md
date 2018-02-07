@@ -1,7 +1,9 @@
 
+### Shortcomings of Grid
+
 Grid is using a "simple" approach to Expression Template, in which a syntactic tree is constructed. Each node performs *statically* a concrete operation on its subnodes when executed. This "naive" approach reduces tremendously the possibility to smartly treat complicated expressions, and can lead even to very poorly-performing code. 
 
-####Example
+#### Example
 
 As a simple example, consider the N-size matrix product `a*b*c`. With a dumb expression template tree this evaluate to 4 nested loops, whereas a plain c++ code overloading of the product operator, using a temporary storage for b*c this can be computed with 2 un-nested set of 3 loops.
 
